@@ -501,6 +501,33 @@
       btn.classList.toggle('off', !soundEnabled);
     }
 
+    // スタート画面のモード選択音（ピロッ♪）
+    function playSelectSound() {
+      if (!soundEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      const playNote = (startTime, freq, duration) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, startTime);
+
+        gain.gain.setValueAtTime(0.001, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.22, startTime + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + duration);
+      };
+
+      playNote(now, 523.25, 0.09);        // ド
+      playNote(now + 0.08, 783.99, 0.16); // ソ
+    }
+
     // 残り3秒・2秒・1秒のカウントダウン音
     function playCountdownBeep() {
       if (!soundEnabled) return;
@@ -569,6 +596,7 @@
 
     function startGame(limitSec, modeLabel) {
       initAudio();
+      playSelectSound();
       timeLimitSec = limitSec;
       document.getElementById('modeBadge').textContent = modeLabel;
       document.getElementById('startOverlay').classList.add('hidden');
@@ -616,135 +644,3 @@
 
       timerId = setInterval(() => {
         const remainingMs = Math.max(0, endTime - Date.now());
-        updateTimerUI(remainingMs, totalMs);
-
-        // 残り3秒・2秒・1秒で音を鳴らす
-        const secCeil = Math.ceil(remainingMs / 1000);
-        if (secCeil >= 1 && secCeil <= 3 && secCeil !== lastBeepSecond && remainingMs > 0) {
-          lastBeepSecond = secCeil;
-          playCountdownBeep();
-        }
-
-        if (remainingMs <= 0) {
-          clearAllTimers();
-          playTimerSound();
-          // 終了音が鳴り終わったあとに自動で次の数へ
-          nextTimeoutId = setTimeout(() => {
-            nextQuestion();
-          }, 700);
-        }
-      }, 50);
-    }
-
-    function togglePause() {
-      if (timeLimitSec <= 0 || currentTarget === null) return;
-
-      const pauseBtn = document.getElementById('pauseBtn');
-      const targetEl = document.getElementById('targetNumber');
-      const bar = document.getElementById('timerBarFill');
-      const text = document.getElementById('timerText');
-
-      if (!isPaused) {
-        // 一時停止
-        remainingMsWhenPaused = Math.max(0, endTime - Date.now());
-        clearAllTimers();
-        isPaused = true;
-
-        pauseBtn.textContent = '▶ 再開';
-        pauseBtn.classList.add('paused');
-        targetEl.classList.add('paused');
-        bar.classList.remove('danger');
-        bar.classList.add('paused');
-        text.classList.remove('danger');
-        text.classList.add('paused');
-        text.textContent = '停止中';
-      } else {
-        // 再開
-        startTimer(remainingMsWhenPaused);
-      }
-    }
-
-    function updateTimerUI(remainingMs, totalMs) {
-      const ratio = (remainingMs / totalMs) * 100;
-      const bar = document.getElementById('timerBarFill');
-      const text = document.getElementById('timerText');
-      const isDanger = remainingMs <= 3000;
-
-      bar.style.width = `${ratio}%`;
-      bar.classList.remove('paused');
-      bar.classList.toggle('danger', isDanger);
-      text.textContent = `${(remainingMs / 1000).toFixed(1)}秒`;
-      text.classList.remove('paused');
-      text.classList.toggle('danger', isDanger);
-    }
-
-    function getPossibleSums() {
-      const available = cards.filter(c => !c.removed);
-      const sums = new Set();
-      for (let i = 0; i < available.length; i++) {
-        for (let j = i + 1; j < available.length; j++) {
-          sums.add(available[i].value + available[j].value);
-        }
-      }
-      return Array.from(sums);
-    }
-
-    function updateBadges() {
-      const availableCount = cards.filter(c => !c.removed).length;
-      const possibleSums = getPossibleSums();
-      document.getElementById('remainingBadge').textContent = `場にあるカード: ${availableCount} 枚`;
-      document.getElementById('possibleBadge').textContent = `作れる和: ${possibleSums.length} 種類`;
-      return possibleSums;
-    }
-
-    function nextQuestion() {
-      clearAllTimers();
-      isPaused = false;
-      const possibleSums = updateBadges();
-
-      if (possibleSums.length === 0) {
-        currentTarget = null;
-        document.getElementById('targetNumber').textContent = '終';
-        document.getElementById('targetNumber').classList.remove('paused');
-        document.getElementById('timerWrapper').classList.add('hidden');
-        document.getElementById('pauseBtn').classList.add('hidden');
-        return;
-      }
-
-      let candidates = possibleSums;
-      if (possibleSums.length > 1 && currentTarget !== null) {
-        candidates = possibleSums.filter(s => s !== currentTarget);
-      }
-
-      currentTarget = candidates[Math.floor(Math.random() * candidates.length)];
-      document.getElementById('targetNumber').textContent = currentTarget;
-      startTimer();
-    }
-
-    function renderButtons() {
-      const grid = document.getElementById('primeGrid');
-      grid.innerHTML = '';
-
-      cards.forEach(card => {
-        const btn = document.createElement('button');
-        btn.className = 'prime-btn';
-        if (card.removed) {
-          btn.classList.add('selected');
-        }
-        btn.textContent = card.value;
-        btn.onclick = () => onCardToggle(card.id);
-        grid.appendChild(btn);
-      });
-
-      updateBadges();
-    }
-
-    function onCardToggle(id) {
-      const card = cards.find(c => c.id === id);
-      if (!card) return;
-      card.removed = !card.removed;
-      renderButtons();
-    }
-  </script>
-</body>
-</html>
