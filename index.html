@@ -14,6 +14,7 @@
       --surface: #ffffff;
       --primary: #1d4ed8;
       --primary-soft: #dbeafe;
+      --warning: #d97706;
       --danger: #dc2626;
       --text: #0f172a;
       --muted: #64748b;
@@ -71,7 +72,6 @@
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
     }
 
-    /* スタート画面のキャラクター画像 */
     .start-image {
       width: min(210px, 38vh);
       height: min(210px, 38vh);
@@ -209,9 +209,15 @@
       line-height: 0.95;
       margin: 4px 0;
       letter-spacing: -0.03em;
+      cursor: pointer;
+      transition: color 0.15s;
     }
 
-    /* 目安タイマーバー */
+    .target-number.paused {
+      color: var(--warning);
+    }
+
+    /* タイマーバー */
     .timer-wrapper {
       width: 100%;
       max-width: 520px;
@@ -241,6 +247,10 @@
       transition: width 0.05s linear, background-color 0.2s;
     }
 
+    .timer-bar-fill.paused {
+      background: var(--warning);
+    }
+
     .timer-bar-fill.danger {
       background: var(--danger);
     }
@@ -248,10 +258,14 @@
     .timer-text {
       font-size: 1.2rem;
       font-weight: 900;
-      min-width: 60px;
+      min-width: 72px;
       text-align: right;
       color: var(--text);
       font-variant-numeric: tabular-nums;
+    }
+
+    .timer-text.paused {
+      color: var(--warning);
     }
 
     .timer-text.danger {
@@ -279,6 +293,21 @@
 
     button:active {
       transform: scale(0.96);
+    }
+
+    .btn-pause {
+      background: var(--warning);
+      color: #fff;
+      font-size: 1.05rem;
+      padding: 12px 24px;
+    }
+
+    .btn-pause.paused {
+      background: #16a34a;
+    }
+
+    .btn-pause.hidden {
+      display: none;
     }
 
     .btn-next {
@@ -334,7 +363,6 @@
       transition: background 0.12s, color 0.12s, border-color 0.12s, opacity 0.12s;
     }
 
-    /* 選択された状態（取られて場にないカード） */
     .prime-btn.selected {
       background: #e2e8f0;
       border-color: #94a3b8;
@@ -346,28 +374,28 @@
 </head>
 <body>
 
-  <!-- スタート画面：画像＋目安タイマーのモード選択 -->
+  <!-- スタート画面：画像＋時間制限モード選択 -->
   <div class="start-overlay" id="startOverlay">
     <div class="start-card">
       <img src="goldbach.webp" alt="ゴールドバッハ" class="start-image">
       <h1>ゴールドバッハかるた</h1>
-      <p>目安タイマーのモードを選んでスタート！</p>
+      <p>時間制限のモードを選んでスタート！</p>
       <div class="mode-grid">
-        <button class="mode-btn" onclick="startGame(0, 'タイマーなし')">
+        <button class="mode-btn" onclick="startGame(0, '時間制限なし')">
           時間制限なし
           <span>タイマーなし</span>
         </button>
-        <button class="mode-btn normal" onclick="startGame(10, '目安 10秒')">
+        <button class="mode-btn normal" onclick="startGame(15, 'ノーマル (15秒)')">
           ノーマル
-          <span>目安 10秒</span>
+          <span>15秒</span>
         </button>
-        <button class="mode-btn hard" onclick="startGame(5, '目安 5秒')">
+        <button class="mode-btn hard" onclick="startGame(10, 'ムズ (10秒)')">
           ムズ
-          <span>目安 5秒</span>
+          <span>10秒</span>
         </button>
-        <button class="mode-btn ultra" onclick="startGame(3, '目安 3秒')">
+        <button class="mode-btn ultra" onclick="startGame(5, '激ムズ (5秒)')">
           激ムズ
-          <span>目安 3秒</span>
+          <span>5秒</span>
         </button>
       </div>
     </div>
@@ -388,18 +416,19 @@
     </div>
 
     <div class="center-area">
-      <div class="target-number" id="targetNumber">--</div>
+      <div class="target-number" id="targetNumber" onclick="togglePause()">--</div>
 
-      <!-- 目安タイマー表示 -->
+      <!-- タイマー表示 -->
       <div class="timer-wrapper hidden" id="timerWrapper">
         <div class="timer-bar-bg">
           <div class="timer-bar-fill" id="timerBarFill"></div>
         </div>
-        <div class="timer-text" id="timerText">10.0秒</div>
+        <div class="timer-text" id="timerText">15.0秒</div>
       </div>
     </div>
 
     <div class="actions">
+      <button class="btn-pause hidden" id="pauseBtn" onclick="togglePause()">⏸ 一時停止</button>
       <button class="btn-next" onclick="nextQuestion()">次の数</button>
       <button class="btn-reset" onclick="openStartScreen()">最初から</button>
     </div>
@@ -427,7 +456,11 @@
 
     let timeLimitSec = 0;
     let timerId = null;
+    let nextTimeoutId = null;
     let endTime = 0;
+    let remainingMsWhenPaused = 0;
+    let isPaused = false;
+    let lastBeepSecond = null;
 
     let audioCtx = null;
     let soundEnabled = true;
@@ -468,6 +501,29 @@
       btn.classList.toggle('off', !soundEnabled);
     }
 
+    // 残り3秒・2秒・1秒のカウントダウン音
+    function playCountdownBeep() {
+      if (!soundEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.18, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.15);
+    }
+
+    // 0秒の終了音
     function playTimerSound() {
       if (!soundEnabled) return;
       initAudio();
@@ -494,8 +550,20 @@
       playBeep(now + 0.26, 0.35, 180);
     }
 
+    function clearAllTimers() {
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+      if (nextTimeoutId !== null) {
+        clearTimeout(nextTimeoutId);
+        nextTimeoutId = null;
+      }
+    }
+
     function openStartScreen() {
-      stopTimer();
+      clearAllTimers();
+      isPaused = false;
       document.getElementById('startOverlay').classList.remove('hidden');
     }
 
@@ -510,39 +578,89 @@
         removed: false
       }));
       currentTarget = null;
+      isPaused = false;
       renderButtons();
       nextQuestion();
     }
 
-    function startTimer() {
-      stopTimer();
+    function startTimer(customRemainingMs = null) {
+      clearAllTimers();
       const wrapper = document.getElementById('timerWrapper');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const targetEl = document.getElementById('targetNumber');
+
       if (timeLimitSec <= 0 || currentTarget === null) {
         wrapper.classList.add('hidden');
+        pauseBtn.classList.add('hidden');
+        targetEl.classList.remove('paused');
+        isPaused = false;
         return;
       }
 
       wrapper.classList.remove('hidden');
-      const totalMs = timeLimitSec * 1000;
-      endTime = Date.now() + totalMs;
+      pauseBtn.classList.remove('hidden');
+      pauseBtn.textContent = '⏸ 一時停止';
+      pauseBtn.classList.remove('paused');
+      targetEl.classList.remove('paused');
+      isPaused = false;
 
-      updateTimerUI(totalMs, totalMs);
+      const totalMs = timeLimitSec * 1000;
+      const startMs = customRemainingMs !== null ? customRemainingMs : totalMs;
+      endTime = Date.now() + startMs;
+
+      if (customRemainingMs === null) {
+        lastBeepSecond = null;
+      }
+
+      updateTimerUI(startMs, totalMs);
 
       timerId = setInterval(() => {
         const remainingMs = Math.max(0, endTime - Date.now());
         updateTimerUI(remainingMs, totalMs);
 
+        // 残り3秒・2秒・1秒で音を鳴らす
+        const secCeil = Math.ceil(remainingMs / 1000);
+        if (secCeil >= 1 && secCeil <= 3 && secCeil !== lastBeepSecond && remainingMs > 0) {
+          lastBeepSecond = secCeil;
+          playCountdownBeep();
+        }
+
         if (remainingMs <= 0) {
-          stopTimer();
+          clearAllTimers();
           playTimerSound();
+          // 終了音が鳴り終わったあとに自動で次の数へ
+          nextTimeoutId = setTimeout(() => {
+            nextQuestion();
+          }, 700);
         }
       }, 50);
     }
 
-    function stopTimer() {
-      if (timerId !== null) {
-        clearInterval(timerId);
-        timerId = null;
+    function togglePause() {
+      if (timeLimitSec <= 0 || currentTarget === null) return;
+
+      const pauseBtn = document.getElementById('pauseBtn');
+      const targetEl = document.getElementById('targetNumber');
+      const bar = document.getElementById('timerBarFill');
+      const text = document.getElementById('timerText');
+
+      if (!isPaused) {
+        // 一時停止
+        remainingMsWhenPaused = Math.max(0, endTime - Date.now());
+        clearAllTimers();
+        isPaused = true;
+
+        pauseBtn.textContent = '▶ 再開';
+        pauseBtn.classList.add('paused');
+        targetEl.classList.add('paused');
+        bar.classList.remove('danger');
+        bar.classList.add('paused');
+        text.classList.remove('danger');
+        text.classList.add('paused');
+        text.textContent = '停止中';
+      } else {
+        // 再開
+        startTimer(remainingMsWhenPaused);
       }
     }
 
@@ -550,11 +668,13 @@
       const ratio = (remainingMs / totalMs) * 100;
       const bar = document.getElementById('timerBarFill');
       const text = document.getElementById('timerText');
-      const isDanger = remainingMs <= Math.min(2000, totalMs * 0.35);
+      const isDanger = remainingMs <= 3000;
 
       bar.style.width = `${ratio}%`;
+      bar.classList.remove('paused');
       bar.classList.toggle('danger', isDanger);
       text.textContent = `${(remainingMs / 1000).toFixed(1)}秒`;
+      text.classList.remove('paused');
       text.classList.toggle('danger', isDanger);
     }
 
@@ -578,13 +698,16 @@
     }
 
     function nextQuestion() {
-      stopTimer();
+      clearAllTimers();
+      isPaused = false;
       const possibleSums = updateBadges();
 
       if (possibleSums.length === 0) {
         currentTarget = null;
         document.getElementById('targetNumber').textContent = '終';
+        document.getElementById('targetNumber').classList.remove('paused');
         document.getElementById('timerWrapper').classList.add('hidden');
+        document.getElementById('pauseBtn').classList.add('hidden');
         return;
       }
 
