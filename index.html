@@ -232,6 +232,22 @@
       color: var(--danger);
     }
 
+    /* トレーニングモード専用：選び方の通り数表示 */
+    .ways-info {
+      margin-top: 8px;
+      font-size: clamp(1.15rem, 2.8vh, 1.5rem);
+      font-weight: 800;
+      color: #0f766e;
+      background: #ccfbf1;
+      border: 2px solid #5eead4;
+      padding: 6px 20px;
+      border-radius: 999px;
+    }
+
+    .ways-info.hidden {
+      display: none;
+    }
+
     /* タイマーバー */
     .timer-wrapper {
       width: 100%;
@@ -400,16 +416,16 @@
 </head>
 <body>
 
-  <!-- スタート画面：画像＋時間制限モード選択 -->
+  <!-- スタート画面：画像＋モード選択 -->
   <div class="overlay" id="startOverlay">
     <div class="start-card">
       <img src="goldbach.webp" alt="ゴールドバッハ" class="start-image">
       <h1>ゴールドバッハかるた</h1>
-      <p>時間制限のモードを選んでスタート！</p>
+      <p>モードを選んでスタート！</p>
       <div class="mode-grid">
-        <button type="button" class="mode-btn" onclick="startGame(0, '時間制限なし')">
-          時間制限なし
-          <span>タイマーなし</span>
+        <button type="button" class="mode-btn" onclick="startGame(0, 'トレーニング')">
+          トレーニング
+          <span>タイマーなし・通り数表示</span>
         </button>
         <button type="button" class="mode-btn normal" onclick="startGame(15, 'ノーマル (15秒)')">
           ノーマル
@@ -443,6 +459,9 @@
 
     <div class="center-area">
       <div class="target-number" id="targetNumber" onclick="togglePause()">--</div>
+
+      <!-- トレーニングモード専用：選び方の通り数 -->
+      <div class="ways-info hidden" id="waysInfo">カードの選び方: -- 通り</div>
 
       <!-- タイマー表示 -->
       <div class="timer-wrapper hidden" id="timerWrapper">
@@ -609,6 +628,7 @@
       isTimerFinished = false;
       isStarting = false;
       document.getElementById('targetNumber').classList.remove('countdown', 'paused');
+      document.getElementById('waysInfo').classList.add('hidden');
       document.getElementById('nextBtn').disabled = false;
       document.getElementById('startOverlay').classList.remove('hidden');
     }
@@ -634,6 +654,7 @@
 
       document.getElementById('timerWrapper').classList.add('hidden');
       document.getElementById('pauseBtn').classList.add('hidden');
+      document.getElementById('waysInfo').classList.add('hidden');
       document.getElementById('nextBtn').disabled = true;
 
       const targetEl = document.getElementById('targetNumber');
@@ -771,11 +792,40 @@
       return Array.from(sums);
     }
 
+    // 場にあるカードで target を作れる組み合わせ（数字のペア）が何通りあるか計算
+    function countWaysForTarget(target) {
+      const available = cards.filter(c => !c.removed);
+      const pairs = new Set();
+      for (let i = 0; i < available.length; i++) {
+        for (let j = i + 1; j < available.length; j++) {
+          if (available[i].value + available[j].value === target) {
+            const a = Math.min(available[i].value, available[j].value);
+            const b = Math.max(available[i].value, available[j].value);
+            pairs.add(`${a}+${b}`);
+          }
+        }
+      }
+      return pairs.size;
+    }
+
+    // トレーニングモードのときだけ通り数を表示更新
+    function updateWaysInfo() {
+      const el = document.getElementById('waysInfo');
+      if (timeLimitSec === 0 && currentTarget !== null && !isStarting) {
+        const ways = countWaysForTarget(currentTarget);
+        el.textContent = `カードの選び方: ${ways} 通り`;
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
+    }
+
     function updateBadges() {
       const availableCount = cards.filter(c => !c.removed).length;
       const possibleSums = getPossibleSums();
       document.getElementById('remainingBadge').textContent = `場にあるカード: ${availableCount} 枚`;
       document.getElementById('possibleBadge').textContent = `作れる和: ${possibleSums.length} 種類`;
+      updateWaysInfo();
       return possibleSums;
     }
 
@@ -793,6 +843,7 @@
         document.getElementById('targetNumber').classList.remove('paused');
         document.getElementById('timerWrapper').classList.add('hidden');
         document.getElementById('pauseBtn').classList.add('hidden');
+        document.getElementById('waysInfo').classList.add('hidden');
         return;
       }
 
@@ -803,6 +854,7 @@
 
       currentTarget = candidates[Math.floor(Math.random() * candidates.length)];
       document.getElementById('targetNumber').textContent = currentTarget;
+      updateWaysInfo();
       startTimer();
     }
 
