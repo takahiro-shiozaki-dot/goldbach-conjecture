@@ -24,7 +24,6 @@
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
-      user-select: none;
     }
 
     html, body {
@@ -36,6 +35,8 @@
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Segoe UI", sans-serif;
       background-color: var(--bg);
       color: var(--text);
+      user-select: none;
+      -webkit-user-select: none;
     }
 
     body {
@@ -45,12 +46,28 @@
       gap: 10px;
     }
 
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 18px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.1s;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
     /* スタート画面（モード選択オーバーレイ） */
     .start-overlay {
       position: fixed;
       inset: 0;
       background: rgba(15, 23, 42, 0.72);
       backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -116,17 +133,12 @@
       flex-direction: column;
       align-items: center;
       gap: 4px;
-      transition: transform 0.1s;
     }
 
     .mode-btn span {
       font-size: 0.88rem;
       font-weight: 700;
       color: var(--muted);
-    }
-
-    .mode-btn:active {
-      transform: scale(0.96);
     }
 
     .mode-btn.normal { border-color: #3b82f6; background: #eff6ff; color: #1d4ed8; }
@@ -185,7 +197,6 @@
       border: 2px solid var(--border);
       background: #ffffff;
       color: var(--text);
-      cursor: pointer;
     }
 
     .btn-mini.off {
@@ -281,20 +292,6 @@
       align-items: center;
     }
 
-    button {
-      border: none;
-      border-radius: 12px;
-      padding: 10px 18px;
-      font-size: 1rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.1s;
-    }
-
-    button:active {
-      transform: scale(0.96);
-    }
-
     .btn-pause {
       background: var(--warning);
       color: #fff;
@@ -358,7 +355,6 @@
       font-size: 1.2rem;
       font-weight: 800;
       color: var(--text);
-      cursor: pointer;
       padding: 0;
       transition: background 0.12s, color 0.12s, border-color 0.12s, opacity 0.12s;
     }
@@ -381,19 +377,19 @@
       <h1>ゴールドバッハかるた</h1>
       <p>時間制限のモードを選んでスタート！</p>
       <div class="mode-grid">
-        <button class="mode-btn" onclick="startGame(0, '時間制限なし')">
+        <button type="button" class="mode-btn" onclick="startGame(0, '時間制限なし')">
           時間制限なし
           <span>タイマーなし</span>
         </button>
-        <button class="mode-btn normal" onclick="startGame(15, 'ノーマル (15秒)')">
+        <button type="button" class="mode-btn normal" onclick="startGame(15, 'ノーマル (15秒)')">
           ノーマル
           <span>15秒</span>
         </button>
-        <button class="mode-btn hard" onclick="startGame(10, 'ムズ (10秒)')">
+        <button type="button" class="mode-btn hard" onclick="startGame(10, 'ムズ (10秒)')">
           ムズ
           <span>10秒</span>
         </button>
-        <button class="mode-btn ultra" onclick="startGame(5, '激ムズ (5秒)')">
+        <button type="button" class="mode-btn ultra" onclick="startGame(5, '激ムズ (5秒)')">
           激ムズ
           <span>5秒</span>
         </button>
@@ -410,8 +406,8 @@
       </div>
       <div class="badges-right">
         <div class="badge mode" id="modeBadge">モード: --</div>
-        <button class="btn-mini" id="soundToggleBtn" onclick="toggleSound()">🔊 音 ON</button>
-        <button class="btn-mini" id="fullscreenBtn" onclick="toggleFullscreen()">⛶ 全画面</button>
+        <button type="button" class="btn-mini" id="soundToggleBtn" onclick="toggleSound()">🔊 音 ON</button>
+        <button type="button" class="btn-mini" id="fullscreenBtn" onclick="toggleFullscreen()">⛶ 全画面</button>
       </div>
     </div>
 
@@ -428,9 +424,9 @@
     </div>
 
     <div class="actions">
-      <button class="btn-pause hidden" id="pauseBtn" onclick="togglePause()">⏸ 一時停止</button>
-      <button class="btn-next" onclick="nextQuestion()">次の数</button>
-      <button class="btn-reset" onclick="openStartScreen()">最初から</button>
+      <button type="button" class="btn-pause hidden" id="pauseBtn" onclick="togglePause()">⏸ 一時停止</button>
+      <button type="button" class="btn-next" onclick="nextQuestion()">次の数</button>
+      <button type="button" class="btn-reset" onclick="openStartScreen()">最初から</button>
     </div>
   </div>
 
@@ -483,15 +479,17 @@
     }
 
     function initAudio() {
-      if (!audioCtx) {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (AudioContext) {
-          audioCtx = new AudioContext();
+      try {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) {
+            audioCtx = new AudioContext();
+          }
         }
-      }
-      if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume();
-      }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      } catch (e) {}
     }
 
     function toggleSound() {
@@ -504,77 +502,83 @@
     // スタート画面のモード選択音（ピロッ♪）
     function playSelectSound() {
       if (!soundEnabled) return;
-      initAudio();
-      if (!audioCtx) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
 
-      const now = audioCtx.currentTime;
-      const playNote = (startTime, freq, duration) => {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, startTime);
+        const now = audioCtx.currentTime;
+        const playNote = (startTime, freq, duration) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, startTime);
 
-        gain.gain.setValueAtTime(0.001, startTime);
-        gain.gain.exponentialRampToValueAtTime(0.22, startTime + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+          gain.gain.setValueAtTime(0.001, startTime);
+          gain.gain.exponentialRampToValueAtTime(0.22, startTime + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
 
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(startTime);
-        osc.stop(startTime + duration);
-      };
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(startTime);
+          osc.stop(startTime + duration);
+        };
 
-      playNote(now, 523.25, 0.09);        // ド
-      playNote(now + 0.08, 783.99, 0.16); // ソ
+        playNote(now, 523.25, 0.09);        // ド
+        playNote(now + 0.08, 783.99, 0.16); // ソ
+      } catch (e) {}
     }
 
     // 残り3秒・2秒・1秒のカウントダウン音
     function playCountdownBeep() {
       if (!soundEnabled) return;
-      initAudio();
-      if (!audioCtx) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
 
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(880, now);
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, now);
 
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(0.18, now + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
 
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + 0.15);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      } catch (e) {}
     }
 
     // 0秒の終了音
     function playTimerSound() {
       if (!soundEnabled) return;
-      initAudio();
-      if (!audioCtx) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
 
-      const now = audioCtx.currentTime;
-      const playBeep = (startTime, duration, freq) => {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(freq, startTime);
+        const now = audioCtx.currentTime;
+        const playBeep = (startTime, duration, freq) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, startTime);
 
-        gain.gain.setValueAtTime(0.001, startTime);
-        gain.gain.exponentialRampToValueAtTime(0.2, startTime + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+          gain.gain.setValueAtTime(0.001, startTime);
+          gain.gain.exponentialRampToValueAtTime(0.2, startTime + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
 
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(startTime);
-        osc.stop(startTime + duration);
-      };
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(startTime);
+          osc.stop(startTime + duration);
+        };
 
-      playBeep(now, 0.22, 220);
-      playBeep(now + 0.26, 0.35, 180);
+        playBeep(now, 0.22, 220);
+        playBeep(now + 0.26, 0.35, 180);
+      } catch (e) {}
     }
 
     function clearAllTimers() {
@@ -595,8 +599,7 @@
     }
 
     function startGame(limitSec, modeLabel) {
-      initAudio();
-      playSelectSound();
+      // まず画面遷移を最優先で実行する
       timeLimitSec = limitSec;
       document.getElementById('modeBadge').textContent = modeLabel;
       document.getElementById('startOverlay').classList.add('hidden');
@@ -609,6 +612,9 @@
       isPaused = false;
       renderButtons();
       nextQuestion();
+
+      // そのあとで安全に音声を初期化・再生する
+      playSelectSound();
     }
 
     function startTimer(customRemainingMs = null) {
@@ -644,3 +650,132 @@
 
       timerId = setInterval(() => {
         const remainingMs = Math.max(0, endTime - Date.now());
+        updateTimerUI(remainingMs, totalMs);
+
+        const secCeil = Math.ceil(remainingMs / 1000);
+        if (secCeil >= 1 && secCeil <= 3 && secCeil !== lastBeepSecond && remainingMs > 0) {
+          lastBeepSecond = secCeil;
+          playCountdownBeep();
+        }
+
+        if (remainingMs <= 0) {
+          clearAllTimers();
+          playTimerSound();
+          nextTimeoutId = setTimeout(() => {
+            nextQuestion();
+          }, 700);
+        }
+      }, 50);
+    }
+
+    function togglePause() {
+      if (timeLimitSec <= 0 || currentTarget === null) return;
+
+      const pauseBtn = document.getElementById('pauseBtn');
+      const targetEl = document.getElementById('targetNumber');
+      const bar = document.getElementById('timerBarFill');
+      const text = document.getElementById('timerText');
+
+      if (!isPaused) {
+        remainingMsWhenPaused = Math.max(0, endTime - Date.now());
+        clearAllTimers();
+        isPaused = true;
+
+        pauseBtn.textContent = '▶ 再開';
+        pauseBtn.classList.add('paused');
+        targetEl.classList.add('paused');
+        bar.classList.remove('danger');
+        bar.classList.add('paused');
+        text.classList.remove('danger');
+        text.classList.add('paused');
+        text.textContent = '停止中';
+      } else {
+        startTimer(remainingMsWhenPaused);
+      }
+    }
+
+    function updateTimerUI(remainingMs, totalMs) {
+      const ratio = (remainingMs / totalMs) * 100;
+      const bar = document.getElementById('timerBarFill');
+      const text = document.getElementById('timerText');
+      const isDanger = remainingMs <= 3000;
+
+      bar.style.width = `${ratio}%`;
+      bar.classList.remove('paused');
+      bar.classList.toggle('danger', isDanger);
+      text.textContent = `${(remainingMs / 1000).toFixed(1)}秒`;
+      text.classList.remove('paused');
+      text.classList.toggle('danger', isDanger);
+    }
+
+    function getPossibleSums() {
+      const available = cards.filter(c => !c.removed);
+      const sums = new Set();
+      for (let i = 0; i < available.length; i++) {
+        for (let j = i + 1; j < available.length; j++) {
+          sums.add(available[i].value + available[j].value);
+        }
+      }
+      return Array.from(sums);
+    }
+
+    function updateBadges() {
+      const availableCount = cards.filter(c => !c.removed).length;
+      const possibleSums = getPossibleSums();
+      document.getElementById('remainingBadge').textContent = `場にあるカード: ${availableCount} 枚`;
+      document.getElementById('possibleBadge').textContent = `作れる和: ${possibleSums.length} 種類`;
+      return possibleSums;
+    }
+
+    function nextQuestion() {
+      clearAllTimers();
+      isPaused = false;
+      const possibleSums = updateBadges();
+
+      if (possibleSums.length === 0) {
+        currentTarget = null;
+        document.getElementById('targetNumber').textContent = '終';
+        document.getElementById('targetNumber').classList.remove('paused');
+        document.getElementById('timerWrapper').classList.add('hidden');
+        document.getElementById('pauseBtn').classList.add('hidden');
+        return;
+      }
+
+      let candidates = possibleSums;
+      if (possibleSums.length > 1 && currentTarget !== null) {
+        candidates = possibleSums.filter(s => s !== currentTarget);
+      }
+
+      currentTarget = candidates[Math.floor(Math.random() * candidates.length)];
+      document.getElementById('targetNumber').textContent = currentTarget;
+      startTimer();
+    }
+
+    function renderButtons() {
+      const grid = document.getElementById('primeGrid');
+      grid.innerHTML = '';
+
+      cards.forEach(card => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'prime-btn';
+        if (card.removed) {
+          btn.classList.add('selected');
+        }
+        btn.textContent = card.value;
+        btn.onclick = () => onCardToggle(card.id);
+        grid.appendChild(btn);
+      });
+
+      updateBadges();
+    }
+
+    function onCardToggle(id) {
+      const card = cards.find(c => c.id === id);
+      if (!card) return;
+      card.removed = !card.removed;
+      renderButtons();
+    }
+  </script>
+</body>
+</html>
