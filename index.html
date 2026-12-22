@@ -228,6 +228,10 @@
       color: var(--warning);
     }
 
+    .target-number.countdown {
+      color: var(--danger);
+    }
+
     /* タイマーバー */
     .timer-wrapper {
       width: 100%;
@@ -312,6 +316,11 @@
       color: #fff;
       font-size: 1.15rem;
       padding: 12px 32px;
+    }
+
+    .btn-next:disabled {
+      opacity: 0.45;
+      pointer-events: none;
     }
 
     .btn-reset {
@@ -425,7 +434,7 @@
 
     <div class="actions">
       <button type="button" class="btn-pause hidden" id="pauseBtn" onclick="togglePause()">⏸ 一時停止</button>
-      <button type="button" class="btn-next" onclick="nextQuestion()">次の数</button>
+      <button type="button" class="btn-next" id="nextBtn" onclick="nextQuestion()">次の数</button>
       <button type="button" class="btn-reset" onclick="openStartScreen()">最初から</button>
     </div>
   </div>
@@ -453,9 +462,11 @@
     let timeLimitSec = 0;
     let timerId = null;
     let nextTimeoutId = null;
+    let startCountdownId = null;
     let endTime = 0;
     let remainingMsWhenPaused = 0;
     let isPaused = false;
+    let isStarting = false;
     let lastBeepSecond = null;
 
     let audioCtx = null;
@@ -499,37 +510,8 @@
       btn.classList.toggle('off', !soundEnabled);
     }
 
-    // スタート画面のモード選択音（ピロッ♪）
-    function playSelectSound() {
-      if (!soundEnabled) return;
-      try {
-        initAudio();
-        if (!audioCtx) return;
-
-        const now = audioCtx.currentTime;
-        const playNote = (startTime, freq, duration) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, startTime);
-
-          gain.gain.setValueAtTime(0.001, startTime);
-          gain.gain.exponentialRampToValueAtTime(0.22, startTime + 0.015);
-          gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(startTime);
-          osc.stop(startTime + duration);
-        };
-
-        playNote(now, 523.25, 0.09);        // ド
-        playNote(now + 0.08, 783.99, 0.16); // ソ
-      } catch (e) {}
-    }
-
-    // 残り3秒・2秒・1秒のカウントダウン音
-    function playCountdownBeep() {
+    // カウントダウン音（残り3・2・1秒、および開始3秒前）
+    function playCountdownBeep(freq = 880, duration = 0.14) {
       if (!soundEnabled) return;
       try {
         initAudio();
@@ -539,16 +521,16 @@
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.setValueAtTime(freq, now);
 
         gain.gain.setValueAtTime(0.001, now);
         gain.gain.exponentialRampToValueAtTime(0.18, now + 0.01);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         osc.start(now);
-        osc.stop(now + 0.15);
+        osc.stop(now + duration + 0.02);
       } catch (e) {}
     }
 
@@ -590,19 +572,27 @@
         clearTimeout(nextTimeoutId);
         nextTimeoutId = null;
       }
+      if (startCountdownId !== null) {
+        clearInterval(startCountdownId);
+        startCountdownId = null;
+      }
     }
 
     function openStartScreen() {
       clearAllTimers();
       isPaused = false;
+      isStarting = false;
+      document.getElementById('targetNumber').classList.remove('countdown', 'paused');
+      document.getElementById('nextBtn').disabled = false;
       document.getElementById('startOverlay').classList.remove('hidden');
     }
 
     function startGame(limitSec, modeLabel) {
-      // まず画面遷移を最優先で実行する
+      clearAllTimers();
       timeLimitSec = limitSec;
       document.getElementById('modeBadge').textContent = modeLabel;
       document.getElementById('startOverlay').classList.add('hidden');
+
       cards = INITIAL_PRIMES.map((value, index) => ({
         id: index,
         value,
@@ -610,11 +600,42 @@
       }));
       currentTarget = null;
       isPaused = false;
-      renderButtons();
-      nextQuestion();
+      isStarting = true;
 
-      // そのあとで安全に音声を初期化・再生する
-      playSelectSound();
+      renderButtons();
+
+      // カウントダウン中はタイマーとボタンを隠しておく
+      document.getElementById('timerWrapper').classList.add('hidden');
+      document.getElementById('pauseBtn').classList.add('hidden');
+      document.getElementById('nextBtn').disabled = true;
+
+      const targetEl = document.getElementById('targetNumber');
+      targetEl.classList.remove('paused');
+      targetEl.classList.add('countdown');
+
+      // 音声をユーザー操作タイミングで初期化
+      initAudio();
+
+      // 開始3秒前カウントダウン（3 → 2 → 1 → スタート）
+      let count = 3;
+      targetEl.textContent = count;
+      playCountdownBeep(660, 0.14);
+
+      startCountdownId = setInterval(() => {
+        count--;
+        if (count > 0) {
+          targetEl.textContent = count;
+          playCountdownBeep(660, 0.14);
+        } else {
+          clearInterval(startCountdownId);
+          startCountdownId = null;
+          isStarting = false;
+          targetEl.classList.remove('countdown');
+          document.getElementById('nextBtn').disabled = false;
+          playCountdownBeep(1046.5, 0.25); // 開始の高めの「ピーッ！」
+          nextQuestion();
+        }
+      }, 1000);
     }
 
     function startTimer(customRemainingMs = null) {
@@ -655,7 +676,7 @@
         const secCeil = Math.ceil(remainingMs / 1000);
         if (secCeil >= 1 && secCeil <= 3 && secCeil !== lastBeepSecond && remainingMs > 0) {
           lastBeepSecond = secCeil;
-          playCountdownBeep();
+          playCountdownBeep(880, 0.14);
         }
 
         if (remainingMs <= 0) {
@@ -669,7 +690,7 @@
     }
 
     function togglePause() {
-      if (timeLimitSec <= 0 || currentTarget === null) return;
+      if (isStarting || timeLimitSec <= 0 || currentTarget === null) return;
 
       const pauseBtn = document.getElementById('pauseBtn');
       const targetEl = document.getElementById('targetNumber');
@@ -728,6 +749,7 @@
     }
 
     function nextQuestion() {
+      if (isStarting) return;
       clearAllTimers();
       isPaused = false;
       const possibleSums = updateBadges();
