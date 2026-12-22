@@ -61,7 +61,7 @@
       transform: scale(0.96);
     }
 
-    /* オーバーレイ共通（スタート画面・確認画面） */
+    /* スタート画面オーバーレイ */
     .overlay {
       position: fixed;
       inset: 0;
@@ -145,54 +145,6 @@
     .mode-btn.hard   { border-color: #f59e0b; background: #fffbeb; color: #b45309; }
     .mode-btn.ultra  { border-color: #ef4444; background: #fef2f2; color: #b91c1c; }
 
-    /* 時間終了時の確認カード */
-    .confirm-card {
-      background: var(--surface);
-      border-radius: 28px;
-      padding: 32px 28px;
-      max-width: 440px;
-      width: 100%;
-      text-align: center;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
-    }
-
-    .confirm-card h2 {
-      margin: 0 0 10px;
-      font-size: 1.7rem;
-      color: var(--text);
-    }
-
-    .confirm-card p {
-      margin: 0 0 24px;
-      color: var(--muted);
-      font-size: 1.05rem;
-      font-weight: 600;
-      line-height: 1.5;
-    }
-
-    .confirm-actions {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .btn-confirm-next {
-      background: var(--primary);
-      color: #fff;
-      font-size: 1.2rem;
-      padding: 16px;
-      border-radius: 16px;
-    }
-
-    .btn-confirm-stay {
-      background: #f1f5f9;
-      color: var(--text);
-      font-size: 1.05rem;
-      padding: 14px;
-      border-radius: 16px;
-      border: 2px solid var(--border);
-    }
-
     /* 上部：和のお題 */
     .display-panel {
       background: var(--surface);
@@ -262,7 +214,7 @@
     }
 
     .target-number {
-      font-size: clamp(6rem, 26vh, 17rem);
+      font-size: clamp(6rem, 25vh, 16rem);
       font-weight: 900;
       color: var(--primary);
       line-height: 0.95;
@@ -284,7 +236,7 @@
     .timer-wrapper {
       width: 100%;
       max-width: 520px;
-      margin: 10px 0 4px;
+      margin: 8px 0 4px;
       display: flex;
       align-items: center;
       gap: 12px;
@@ -333,6 +285,27 @@
 
     .timer-text.danger {
       color: var(--danger);
+    }
+
+    /* 時間終了時のインライン確認バナー（下のカードを邪魔しない） */
+    .confirm-banner {
+      margin-top: 6px;
+      background: #fffbeb;
+      border: 2px solid #f59e0b;
+      color: #92400e;
+      border-radius: 14px;
+      padding: 8px 16px;
+      font-size: 1rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .confirm-banner.hidden {
+      display: none;
     }
 
     /* 操作ボタン */
@@ -454,18 +427,6 @@
     </div>
   </div>
 
-  <!-- 時間終了時の確認画面 -->
-  <div class="overlay hidden" id="nextConfirmOverlay">
-    <div class="confirm-card">
-      <h2>次の数にいきますか？</h2>
-      <p>タイマーが終了しました。<br>取ったカードを選択する場合は「このまま止めておく」を押してください。</p>
-      <div class="confirm-actions">
-        <button type="button" class="btn-confirm-next" onclick="confirmGoNext()">次の数にいく</button>
-        <button type="button" class="btn-confirm-stay" onclick="closeConfirmOverlay()">このまま止めておく</button>
-      </div>
-    </div>
-  </div>
-
   <!-- 上部：お題を大きく表示 -->
   <div class="display-panel">
     <div class="top-bar">
@@ -489,6 +450,11 @@
           <div class="timer-bar-fill" id="timerBarFill"></div>
         </div>
         <div class="timer-text" id="timerText">15.0秒</div>
+      </div>
+
+      <!-- 時間終了時の確認メッセージ（下のカードをそのまま押せる） -->
+      <div class="confirm-banner hidden" id="confirmBanner">
+        <span>次の数にいきますか？（下のカードを選んでから「次の数」へ）</span>
       </div>
     </div>
 
@@ -570,7 +536,6 @@
       btn.classList.toggle('off', !soundEnabled);
     }
 
-    // カウントダウン音（残り3・2・1秒、および開始3秒前）
     function playCountdownBeep(freq = 880, duration = 0.14) {
       if (!soundEnabled) return;
       try {
@@ -594,7 +559,6 @@
       } catch (e) {}
     }
 
-    // 0秒の終了音
     function playTimerSound() {
       if (!soundEnabled) return;
       try {
@@ -634,22 +598,13 @@
       }
     }
 
-    function openConfirmOverlay() {
-      document.getElementById('nextConfirmOverlay').classList.remove('hidden');
-    }
-
-    function closeConfirmOverlay() {
-      document.getElementById('nextConfirmOverlay').classList.add('hidden');
-    }
-
-    function confirmGoNext() {
-      closeConfirmOverlay();
-      nextQuestion();
+    function showConfirmBanner(show) {
+      document.getElementById('confirmBanner').classList.toggle('hidden', !show);
     }
 
     function openStartScreen() {
       clearAllTimers();
-      closeConfirmOverlay();
+      showConfirmBanner(false);
       isPaused = false;
       isTimerFinished = false;
       isStarting = false;
@@ -660,7 +615,7 @@
 
     function startGame(limitSec, modeLabel) {
       clearAllTimers();
-      closeConfirmOverlay();
+      showConfirmBanner(false);
       timeLimitSec = limitSec;
       document.getElementById('modeBadge').textContent = modeLabel;
       document.getElementById('startOverlay').classList.add('hidden');
@@ -677,7 +632,6 @@
 
       renderButtons();
 
-      // カウントダウン中はタイマーとボタンを隠しておく
       document.getElementById('timerWrapper').classList.add('hidden');
       document.getElementById('pauseBtn').classList.add('hidden');
       document.getElementById('nextBtn').disabled = true;
@@ -688,7 +642,6 @@
 
       initAudio();
 
-      // 開始3秒前カウントダウン（3 → 2 → 1 → スタート）
       let count = 3;
       targetEl.textContent = count;
       playCountdownBeep(660, 0.14);
@@ -712,6 +665,7 @@
 
     function startTimer(customRemainingMs = null) {
       clearAllTimers();
+      showConfirmBanner(false);
       const wrapper = document.getElementById('timerWrapper');
       const pauseBtn = document.getElementById('pauseBtn');
       const targetEl = document.getElementById('targetNumber');
@@ -759,8 +713,9 @@
           isPaused = true;
           pauseBtn.classList.add('hidden');
           targetEl.classList.add('paused');
+          document.getElementById('timerText').textContent = '停止中';
           playTimerSound();
-          openConfirmOverlay();
+          showConfirmBanner(true);
         }
       }, 50);
     }
@@ -827,7 +782,7 @@
     function nextQuestion() {
       if (isStarting) return;
       clearAllTimers();
-      closeConfirmOverlay();
+      showConfirmBanner(false);
       isPaused = false;
       isTimerFinished = false;
       const possibleSums = updateBadges();
