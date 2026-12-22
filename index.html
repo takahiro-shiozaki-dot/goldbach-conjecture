@@ -6,6 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="ゴールドバッハかるた">
+  <link rel="apple-touch-icon" href="goldbach.webp">
   <title>ゴールドバッハかるた</title>
   <style>
     :root {
@@ -61,26 +62,38 @@
     }
 
     .start-card {
-      background: var(--surface);
+      background: #fff9ee;
       border-radius: 28px;
-      padding: 32px 28px;
+      padding: 28px 28px 24px;
       max-width: 520px;
       width: 100%;
       text-align: center;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
     }
 
+    /* スタート画面のキャラクター画像 */
+    .start-image {
+      width: min(210px, 38vh);
+      height: min(210px, 38vh);
+      object-fit: cover;
+      border-radius: 50%;
+      margin: 0 auto 12px;
+      display: block;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+      background: #fff9ee;
+    }
+
     .start-card h1 {
-      margin: 0 0 8px;
+      margin: 0 0 6px;
       font-size: 1.9rem;
       color: var(--primary);
       letter-spacing: -0.02em;
     }
 
     .start-card p {
-      margin: 0 0 24px;
+      margin: 0 0 18px;
       color: var(--muted);
-      font-size: 1.05rem;
+      font-size: 1rem;
       font-weight: 600;
     }
 
@@ -92,10 +105,10 @@
 
     .mode-btn {
       border: 2px solid var(--border);
-      background: #f8fafc;
+      background: #ffffff;
       color: var(--text);
       border-radius: 16px;
-      padding: 18px 12px;
+      padding: 16px 12px;
       font-size: 1.15rem;
       font-weight: 800;
       cursor: pointer;
@@ -107,7 +120,7 @@
     }
 
     .mode-btn span {
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 700;
       color: var(--muted);
     }
@@ -333,9 +346,10 @@
 </head>
 <body>
 
-  <!-- スタート画面：目安タイマーのモード選択 -->
+  <!-- スタート画面：画像＋目安タイマーのモード選択 -->
   <div class="start-overlay" id="startOverlay">
     <div class="start-card">
+      <img src="goldbach.webp" alt="ゴールドバッハ" class="start-image">
       <h1>ゴールドバッハかるた</h1>
       <p>目安タイマーのモードを選んでスタート！</p>
       <div class="mode-grid">
@@ -400,7 +414,6 @@
   </div>
 
   <script>
-    // 全32枚のカード（2は2枚、3・5・7は3枚、11〜97は各1枚）
     const INITIAL_PRIMES = [
       2, 2,
       3, 3, 3,
@@ -409,7 +422,7 @@
       11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97
     ];
 
-    let cards = []; // { id, value, removed }
+    let cards = [];
     let currentTarget = null;
 
     let timeLimitSec = 0;
@@ -455,7 +468,6 @@
       btn.classList.toggle('off', !soundEnabled);
     }
 
-    // 目安タイマー終了時に音を鳴らす
     function playTimerSound() {
       if (!soundEnabled) return;
       initAudio();
@@ -546,7 +558,6 @@
       text.classList.toggle('danger', isDanger);
     }
 
-    // 場にある（選択されていない）カードの和を計算
     function getPossibleSums() {
       const available = cards.filter(c => !c.removed);
       const sums = new Set();
@@ -587,7 +598,6 @@
       startTimer();
     }
 
-    // カードボタン描画（選択されたカードはもう一度押すと解除）
     function renderButtons() {
       const grid = document.getElementById('primeGrid');
       grid.innerHTML = '';
