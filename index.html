@@ -2,9 +2,9 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="ゴールドバッハかるた">
   <title>ゴールドバッハかるた</title>
   <style>
@@ -14,8 +14,6 @@
       --primary: #1d4ed8;
       --primary-soft: #dbeafe;
       --danger: #dc2626;
-      --danger-soft: #fee2e2;
-      --warning: #d97706;
       --text: #0f172a;
       --muted: #64748b;
       --border: #cbd5e1;
@@ -27,16 +25,22 @@
       user-select: none;
     }
 
-    body {
+    html, body {
       margin: 0;
-      padding: 16px;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Segoe UI", sans-serif;
       background-color: var(--bg);
       color: var(--text);
+    }
+
+    body {
       display: flex;
       flex-direction: column;
-      min-height: 100vh;
-      gap: 16px;
+      padding: env(safe-area-inset-top, 12px) env(safe-area-inset-right, 12px) env(safe-area-inset-bottom, 12px) env(safe-area-inset-left, 12px);
+      gap: 10px;
     }
 
     /* スタート画面（モード選択オーバーレイ） */
@@ -99,7 +103,7 @@
       flex-direction: column;
       align-items: center;
       gap: 4px;
-      transition: transform 0.1s, border-color 0.15s, background 0.15s;
+      transition: transform 0.1s;
     }
 
     .mode-btn span {
@@ -116,19 +120,18 @@
     .mode-btn.hard   { border-color: #f59e0b; background: #fffbeb; color: #b45309; }
     .mode-btn.ultra  { border-color: #ef4444; background: #fef2f2; color: #b91c1c; }
 
-    /* 上部：和のお題（超巨大表示） */
+    /* 上部：和のお題 */
     .display-panel {
       background: var(--surface);
-      border-radius: 28px;
-      padding: 20px 24px;
+      border-radius: 24px;
+      padding: 14px 20px;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
+      justify-content: space-between;
       flex: 1;
-      min-height: 240px;
-      position: relative;
+      min-height: 0;
     }
 
     .top-bar {
@@ -137,23 +140,22 @@
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 8px;
+      gap: 6px;
     }
 
     .badges-left, .badges-right {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
       align-items: center;
     }
 
     .badge {
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       font-weight: 700;
       color: var(--muted);
       background: #f1f5f9;
-      padding: 6px 14px;
+      padding: 5px 12px;
       border-radius: 999px;
     }
 
@@ -162,10 +164,10 @@
       color: var(--primary);
     }
 
-    .btn-sound {
-      font-size: 0.9rem;
+    .btn-mini {
+      font-size: 0.85rem;
       font-weight: 700;
-      padding: 6px 14px;
+      padding: 5px 12px;
       border-radius: 999px;
       border: 2px solid var(--border);
       background: #ffffff;
@@ -173,30 +175,34 @@
       cursor: pointer;
     }
 
-    .btn-sound.off {
+    .btn-mini.off {
       background: #f1f5f9;
       color: var(--muted);
     }
 
+    .center-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+
     .target-number {
-      font-size: clamp(7rem, 21vw, 14.5rem);
+      font-size: clamp(6rem, 26vh, 17rem);
       font-weight: 900;
       color: var(--primary);
-      line-height: 1;
-      margin: 6px 0;
+      line-height: 0.95;
+      margin: 4px 0;
       letter-spacing: -0.03em;
-      transition: color 0.15s;
     }
 
-    .target-number.timeout {
-      color: var(--danger);
-    }
-
-    /* タイマーバー */
+    /* 目安タイマーバー */
     .timer-wrapper {
       width: 100%;
-      max-width: 480px;
-      margin: 8px 0 6px;
+      max-width: 520px;
+      margin: 10px 0 4px;
       display: flex;
       align-items: center;
       gap: 12px;
@@ -227,9 +233,9 @@
     }
 
     .timer-text {
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       font-weight: 900;
-      min-width: 58px;
+      min-width: 60px;
       text-align: right;
       color: var(--text);
       font-variant-numeric: tabular-nums;
@@ -239,25 +245,13 @@
       color: var(--danger);
     }
 
-    .hint-text {
-      font-size: 1.1rem;
-      font-weight: 700;
-      color: var(--muted);
-      min-height: 1.5em;
-      text-align: center;
-      margin-top: 4px;
-    }
-
-    .hint-text.ok { color: #16a34a; }
-    .hint-text.ng { color: var(--danger); }
-
     /* 操作ボタン */
     .actions {
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
       justify-content: center;
-      margin-top: 12px;
+      align-items: center;
     }
 
     button {
@@ -267,7 +261,7 @@
       font-size: 1rem;
       font-weight: 700;
       cursor: pointer;
-      transition: transform 0.1s, opacity 0.2s;
+      transition: transform 0.1s;
     }
 
     button:active {
@@ -275,13 +269,10 @@
     }
 
     .btn-next {
-      background: var(--primary-soft);
-      color: var(--primary);
-    }
-
-    .btn-undo {
-      background: #fef3c7;
-      color: #b45309;
+      background: var(--primary);
+      color: #fff;
+      font-size: 1.15rem;
+      padding: 12px 32px;
     }
 
     .btn-reset {
@@ -289,96 +280,80 @@
       color: #fff;
     }
 
-    /* 下部：取った2枚を記録するパネル */
+    /* 下部：取られた（選択された）カードを選ぶパネル */
     .input-panel {
       background: var(--surface);
-      border-radius: 24px;
-      padding: 16px;
+      border-radius: 20px;
+      padding: 12px 14px;
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+      flex-shrink: 0;
     }
 
     .input-header {
-      font-size: 0.95rem;
+      font-size: 0.88rem;
       font-weight: 700;
       color: var(--muted);
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
 
-    .selected-preview {
-      font-size: 1.05rem;
-      color: var(--primary);
-      font-weight: 800;
-    }
-
     .prime-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+      gap: 6px;
     }
 
     .prime-btn {
-      background: #f8fafc;
+      background: #ffffff;
       border: 2px solid var(--border);
-      border-radius: 12px;
-      height: 58px;
+      border-radius: 10px;
+      height: 46px;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      font-size: 1.35rem;
+      font-size: 1.2rem;
       font-weight: 800;
       color: var(--text);
       cursor: pointer;
       padding: 0;
+      transition: background 0.12s, color 0.12s, border-color 0.12s, opacity 0.12s;
     }
 
-    .prime-btn .count {
-      font-size: 0.68rem;
-      font-weight: 700;
-      color: var(--muted);
-      line-height: 1;
-      margin-top: 2px;
-    }
-
+    /* 選択された状態（取られて場にないカード） */
     .prime-btn.selected {
-      background: var(--primary-soft);
-      border-color: var(--primary);
-      color: var(--primary);
-    }
-
-    .prime-btn.empty {
-      opacity: 0.25;
-      pointer-events: none;
       background: #e2e8f0;
+      border-color: #94a3b8;
+      color: #94a3b8;
+      text-decoration: line-through;
+      opacity: 0.65;
     }
   </style>
 </head>
 <body>
 
-  <!-- スタート画面：時間制限モード選択 -->
+  <!-- スタート画面：目安タイマーのモード選択 -->
   <div class="start-overlay" id="startOverlay">
     <div class="start-card">
       <h1>ゴールドバッハかるた</h1>
-      <p>時間制限のモードを選んでスタート！</p>
+      <p>目安タイマーのモードを選んでスタート！</p>
       <div class="mode-grid">
-        <button class="mode-btn" onclick="startGame(0, '時間制限なし')">
+        <button class="mode-btn" onclick="startGame(0, 'タイマーなし')">
           時間制限なし
-          <span>じっくり遊ぶ</span>
+          <span>タイマーなし</span>
         </button>
-        <button class="mode-btn normal" onclick="startGame(10, 'ノーマル (10秒)')">
+        <button class="mode-btn normal" onclick="startGame(10, '目安 10秒')">
           ノーマル
-          <span>10秒</span>
+          <span>目安 10秒</span>
         </button>
-        <button class="mode-btn hard" onclick="startGame(5, 'ムズ (5秒)')">
+        <button class="mode-btn hard" onclick="startGame(5, '目安 5秒')">
           ムズ
-          <span>5秒</span>
+          <span>目安 5秒</span>
         </button>
-        <button class="mode-btn ultra" onclick="startGame(3, '激ムズ (3秒)')">
+        <button class="mode-btn ultra" onclick="startGame(3, '目安 3秒')">
           激ムズ
-          <span>3秒</span>
+          <span>目安 3秒</span>
         </button>
       </div>
     </div>
@@ -388,68 +363,78 @@
   <div class="display-panel">
     <div class="top-bar">
       <div class="badges-left">
-        <div class="badge" id="remainingBadge">場に残っているカード: 32 枚</div>
+        <div class="badge" id="remainingBadge">場にあるカード: 32 枚</div>
         <div class="badge" id="possibleBadge">作れる和: -- 種類</div>
       </div>
       <div class="badges-right">
         <div class="badge mode" id="modeBadge">モード: --</div>
-        <button class="btn-sound" id="soundToggleBtn" onclick="toggleSound()">🔊 音 ON</button>
+        <button class="btn-mini" id="soundToggleBtn" onclick="toggleSound()">🔊 音 ON</button>
+        <button class="btn-mini" id="fullscreenBtn" onclick="toggleFullscreen()">⛶ 全画面</button>
       </div>
     </div>
 
-    <div class="target-number" id="targetNumber">--</div>
+    <div class="center-area">
+      <div class="target-number" id="targetNumber">--</div>
 
-    <!-- タイマー表示 -->
-    <div class="timer-wrapper hidden" id="timerWrapper">
-      <div class="timer-bar-bg">
-        <div class="timer-bar-fill" id="timerBarFill"></div>
+      <!-- 目安タイマー表示 -->
+      <div class="timer-wrapper hidden" id="timerWrapper">
+        <div class="timer-bar-bg">
+          <div class="timer-bar-fill" id="timerBarFill"></div>
+        </div>
+        <div class="timer-text" id="timerText">10.0秒</div>
       </div>
-      <div class="timer-text" id="timerText">10.0秒</div>
     </div>
-
-    <div class="hint-text" id="hintText">下のボタンから「取られた2枚の素数」を押してください</div>
 
     <div class="actions">
-      <button class="btn-next" onclick="nextQuestion()">別の数にする</button>
-      <button class="btn-undo" onclick="undoLast()">1つ戻す</button>
+      <button class="btn-next" onclick="nextQuestion()">次の数</button>
       <button class="btn-reset" onclick="openStartScreen()">最初から</button>
     </div>
   </div>
 
-  <!-- 下部：取られた2枚を記録するパネル -->
+  <!-- 下部：1枚ずつ選択・再タップで解除できるカード一覧 -->
   <div class="input-panel">
     <div class="input-header">
-      <span>取られたカードを記録（2枚タップ）</span>
-      <span class="selected-preview" id="selectedPreview">選択中: なし</span>
+      <span>取ったカードをタップして選択（もう一度押すと選択解除）</span>
     </div>
     <div class="prime-grid" id="primeGrid"></div>
   </div>
 
   <script>
-    // 素数ごとの初期枚数（2は2枚、3・5・7は3枚、11〜97は各1枚）
-    const INITIAL_COUNTS = {
-      2: 2, 3: 3, 5: 3, 7: 3,
-      11: 1, 13: 1, 17: 1, 19: 1, 23: 1, 29: 1, 31: 1, 37: 1,
-      41: 1, 43: 1, 47: 1, 53: 1, 59: 1, 61: 1, 67: 1, 71: 1,
-      73: 1, 79: 1, 83: 1, 89: 1, 97: 1
-    };
+    // 全32枚のカード（2は2枚、3・5・7は3枚、11〜97は各1枚）
+    const INITIAL_PRIMES = [
+      2, 2,
+      3, 3, 3,
+      5, 5, 5,
+      7, 7, 7,
+      11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97
+    ];
 
-    const PRIMES = Object.keys(INITIAL_COUNTS).map(Number);
-
-    let counts = {};
-    let selected = [];
+    let cards = []; // { id, value, removed }
     let currentTarget = null;
-    let history = [];
 
-    // タイマー用変数
-    let timeLimitSec = 0; // 0 = 時間制限なし
+    let timeLimitSec = 0;
     let timerId = null;
     let endTime = 0;
-    let isLocked = false;
 
-    // サウンド用（Web Audio API）
     let audioCtx = null;
     let soundEnabled = true;
+
+    function toggleFullscreen() {
+      const elem = document.documentElement;
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        if (elem.requestFullscreen) {
+          elem.requestFullscreen().catch(() => {});
+        } else if (elem.webkitRequestFullscreen) {
+          elem.webkitRequestFullscreen();
+        }
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      }
+    }
 
     function initAudio() {
       if (!audioCtx) {
@@ -470,8 +455,8 @@
       btn.classList.toggle('off', !soundEnabled);
     }
 
-    // 時間切れのブザー音を鳴らす
-    function playTimeoutSound() {
+    // 目安タイマー終了時に音を鳴らす
+    function playTimerSound() {
       if (!soundEnabled) return;
       initAudio();
       if (!audioCtx) return;
@@ -493,7 +478,6 @@
         osc.stop(startTime + duration);
       };
 
-      // 「ブーッ、ブーッ」という分かりやすい2連続ブザー
       playBeep(now, 0.22, 220);
       playBeep(now + 0.26, 0.35, 180);
     }
@@ -504,19 +488,20 @@
     }
 
     function startGame(limitSec, modeLabel) {
-      initAudio(); // ユーザー操作のタイミングでiPadの音声を有効化
+      initAudio();
       timeLimitSec = limitSec;
       document.getElementById('modeBadge').textContent = modeLabel;
       document.getElementById('startOverlay').classList.add('hidden');
-      counts = { ...INITIAL_COUNTS };
-      selected = [];
-      history = [];
+      cards = INITIAL_PRIMES.map((value, index) => ({
+        id: index,
+        value,
+        removed: false
+      }));
       currentTarget = null;
-      isLocked = false;
+      renderButtons();
       nextQuestion();
     }
 
-    // タイマー開始
     function startTimer() {
       stopTimer();
       const wrapper = document.getElementById('timerWrapper');
@@ -537,7 +522,7 @@
 
         if (remainingMs <= 0) {
           stopTimer();
-          handleTimeout();
+          playTimerSound();
         }
       }, 50);
     }
@@ -561,58 +546,34 @@
       text.classList.toggle('danger', isDanger);
     }
 
-    // 時間切れ処理：音を鳴らして次の数に自動切り替え
-    function handleTimeout() {
-      isLocked = true;
-      selected = [];
-      renderButtons();
-      playTimeoutSound();
-      document.getElementById('targetNumber').classList.add('timeout');
-      setHint('時間切れ！次の問題に進みます', 'ng');
-      setTimeout(() => {
-        document.getElementById('targetNumber').classList.remove('timeout');
-        isLocked = false;
-        nextQuestion();
-      }, 900);
-    }
-
-    function getAvailableList() {
-      const list = [];
-      for (const p of PRIMES) {
-        for (let i = 0; i < counts[p]; i++) {
-          list.push(p);
-        }
-      }
-      return list;
-    }
-
+    // 場にある（選択されていない）カードの和を計算
     function getPossibleSums() {
-      const list = getAvailableList();
+      const available = cards.filter(c => !c.removed);
       const sums = new Set();
-      for (let i = 0; i < list.length; i++) {
-        for (let j = i + 1; j < list.length; j++) {
-          sums.add(list[i] + list[j]);
+      for (let i = 0; i < available.length; i++) {
+        for (let j = i + 1; j < available.length; j++) {
+          sums.add(available[i].value + available[j].value);
         }
       }
       return Array.from(sums);
     }
 
+    function updateBadges() {
+      const availableCount = cards.filter(c => !c.removed).length;
+      const possibleSums = getPossibleSums();
+      document.getElementById('remainingBadge').textContent = `場にあるカード: ${availableCount} 枚`;
+      document.getElementById('possibleBadge').textContent = `作れる和: ${possibleSums.length} 種類`;
+      return possibleSums;
+    }
+
     function nextQuestion() {
       stopTimer();
-      selected = [];
-      document.getElementById('targetNumber').classList.remove('timeout');
-      const totalLeft = getAvailableList().length;
-      const possibleSums = getPossibleSums();
-
-      document.getElementById('remainingBadge').textContent = `場に残っているカード: ${totalLeft} 枚`;
-      document.getElementById('possibleBadge').textContent = `作れる和: ${possibleSums.length} 種類`;
+      const possibleSums = updateBadges();
 
       if (possibleSums.length === 0) {
         currentTarget = null;
         document.getElementById('targetNumber').textContent = '終';
         document.getElementById('timerWrapper').classList.add('hidden');
-        setHint('残りのカードではもう和を作れません！', '');
-        renderButtons();
         return;
       }
 
@@ -623,93 +584,33 @@
 
       currentTarget = candidates[Math.floor(Math.random() * candidates.length)];
       document.getElementById('targetNumber').textContent = currentTarget;
-      setHint('下のボタンから「取られた2枚の素数」を押してください', '');
-      renderButtons();
       startTimer();
     }
 
+    // カードボタン描画（選択されたカードはもう一度押すと解除）
     function renderButtons() {
       const grid = document.getElementById('primeGrid');
       grid.innerHTML = '';
 
-      PRIMES.forEach(p => {
-        const left = counts[p];
-        const alreadySelected = selected.filter(x => x === p).length;
-        const canSelect = (left - alreadySelected) > 0;
-
+      cards.forEach(card => {
         const btn = document.createElement('button');
         btn.className = 'prime-btn';
-        if (left === 0) btn.classList.add('empty');
-        if (alreadySelected > 0) btn.classList.add('selected');
-
-        const isMulti = INITIAL_COUNTS[p] > 1;
-        btn.innerHTML = `<span>${p}</span>` + (isMulti ? `<span class="count">残${left}</span>` : '');
-
-        btn.onclick = () => onPrimeClick(p, canSelect);
+        if (card.removed) {
+          btn.classList.add('selected');
+        }
+        btn.textContent = card.value;
+        btn.onclick = () => onCardToggle(card.id);
         grid.appendChild(btn);
       });
 
-      const preview = document.getElementById('selectedPreview');
-      preview.textContent = selected.length === 0 ? '選択中: なし' : `選択中: ${selected.join(' + ')}`;
+      updateBadges();
     }
 
-    function setHint(text, type) {
-      const el = document.getElementById('hintText');
-      el.textContent = text;
-      el.className = 'hint-text' + (type ? ` ${type}` : '');
-    }
-
-    function onPrimeClick(p, canSelect) {
-      if (currentTarget === null || isLocked) return;
-      if (!canSelect) return;
-
-      selected.push(p);
+    function onCardToggle(id) {
+      const card = cards.find(c => c.id === id);
+      if (!card) return;
+      card.removed = !card.removed;
       renderButtons();
-
-      if (selected.length === 2) {
-        const [p1, p2] = selected;
-        const sum = p1 + p2;
-
-        if (sum === currentTarget) {
-          stopTimer();
-          isLocked = true;
-          history.push({ p1, p2, target: currentTarget });
-          counts[p1]--;
-          counts[p2]--;
-          setHint(`${p1} + ${p2} = ${currentTarget} を除外しました`, 'ok');
-          selected = [];
-          setTimeout(() => {
-            isLocked = false;
-            nextQuestion();
-          }, 450);
-        } else {
-          setHint(`${p1} + ${p2} = ${sum}（お題の ${currentTarget} と違います）`, 'ng');
-          selected = [];
-          setTimeout(() => {
-            renderButtons();
-          }, 300);
-        }
-      }
-    }
-
-    function undoLast() {
-      if (history.length === 0 || isLocked) return;
-      stopTimer();
-      const last = history.pop();
-      counts[last.p1]++;
-      counts[last.p2]++;
-      currentTarget = last.target;
-      selected = [];
-
-      const totalLeft = getAvailableList().length;
-      const possibleSums = getPossibleSums();
-      document.getElementById('remainingBadge').textContent = `場に残っているカード: ${totalLeft} 枚`;
-      document.getElementById('possibleBadge').textContent = `作れる和: ${possibleSums.length} 種類`;
-      document.getElementById('targetNumber').textContent = currentTarget;
-      document.getElementById('targetNumber').classList.remove('timeout');
-      setHint(`${last.p1} + ${last.p2} を場に戻しました`, '');
-      renderButtons();
-      startTimer();
     }
   </script>
 </body>
