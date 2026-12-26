@@ -648,40 +648,10 @@
       currentTarget = null;
       isPaused = false;
       isTimerFinished = false;
-      isStarting = true;
+      isStarting = false;
 
       renderButtons();
-
-      document.getElementById('timerWrapper').classList.add('hidden');
-      document.getElementById('pauseBtn').classList.add('hidden');
-      document.getElementById('waysInfo').classList.add('hidden');
-      document.getElementById('nextBtn').disabled = true;
-
-      const targetEl = document.getElementById('targetNumber');
-      targetEl.classList.remove('paused');
-      targetEl.classList.add('countdown');
-
-      initAudio();
-
-      let count = 3;
-      targetEl.textContent = count;
-      playCountdownBeep(660, 0.14);
-
-      startCountdownId = setInterval(() => {
-        count--;
-        if (count > 0) {
-          targetEl.textContent = count;
-          playCountdownBeep(660, 0.14);
-        } else {
-          clearInterval(startCountdownId);
-          startCountdownId = null;
-          isStarting = false;
-          targetEl.classList.remove('countdown');
-          document.getElementById('nextBtn').disabled = false;
-          playCountdownBeep(1046.5, 0.25);
-          nextQuestion();
-        }
-      }, 1000);
+      nextQuestion();
     }
 
     function startTimer(customRemainingMs = null) {
@@ -829,18 +799,13 @@
       return possibleSums;
     }
 
-    function nextQuestion() {
-      if (isStarting) return;
-      clearAllTimers();
-      showConfirmBanner(false);
-      isPaused = false;
-      isTimerFinished = false;
+    function showNextTarget() {
       const possibleSums = updateBadges();
 
       if (possibleSums.length === 0) {
         currentTarget = null;
         document.getElementById('targetNumber').textContent = '終';
-        document.getElementById('targetNumber').classList.remove('paused');
+        document.getElementById('targetNumber').classList.remove('paused', 'countdown');
         document.getElementById('timerWrapper').classList.add('hidden');
         document.getElementById('pauseBtn').classList.add('hidden');
         document.getElementById('waysInfo').classList.add('hidden');
@@ -856,6 +821,53 @@
       document.getElementById('targetNumber').textContent = currentTarget;
       updateWaysInfo();
       startTimer();
+    }
+
+    // どのモードでも「次の数」ボタンを押すと3秒カウントダウンしてから次のお題を表示
+    function nextQuestion() {
+      if (isStarting) return;
+      clearAllTimers();
+      showConfirmBanner(false);
+      isPaused = false;
+      isTimerFinished = false;
+
+      const possibleSums = getPossibleSums();
+      if (possibleSums.length === 0) {
+        showNextTarget();
+        return;
+      }
+
+      isStarting = true;
+      document.getElementById('timerWrapper').classList.add('hidden');
+      document.getElementById('pauseBtn').classList.add('hidden');
+      document.getElementById('waysInfo').classList.add('hidden');
+      document.getElementById('nextBtn').disabled = true;
+
+      const targetEl = document.getElementById('targetNumber');
+      targetEl.classList.remove('paused');
+      targetEl.classList.add('countdown');
+
+      initAudio();
+
+      let count = 3;
+      targetEl.textContent = count;
+      playCountdownBeep(660, 0.14);
+
+      startCountdownId = setInterval(() => {
+        count--;
+        if (count > 0) {
+          targetEl.textContent = count;
+          playCountdownBeep(660, 0.14);
+        } else {
+          clearInterval(startCountdownId);
+          startCountdownId = null;
+          isStarting = false;
+          targetEl.classList.remove('countdown');
+          document.getElementById('nextBtn').disabled = false;
+          playCountdownBeep(1046.5, 0.25);
+          showNextTarget();
+        }
+      }, 1000);
     }
 
     function renderButtons() {
